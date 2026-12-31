@@ -29,3 +29,7 @@
 &mdss_dsi0 {
 	qcom,dsi-pref-prim-pan = <&mot_tianma_586_720p_vid_v0>;
 };
+
+&mdss_dsi1 {
+	status = "disabled";
+};

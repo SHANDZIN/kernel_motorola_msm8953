@@ -11,22 +11,16 @@
  */
 
 &firmware {
-        android {
-                fstab {
-                        vendor {
-                                fsmgr_flags = "wait,slotselect,verify";
-                        };
-                        oem {
-                                compatible = "android,oem";
-                                dev = "/dev/block/platform/soc/7824900.sdhci/by-name/oem";
-                                type = "ext4";
-                                mnt_flags = "ro,barrier=1,discard";
-                                fsmgr_flags = "wait,verify,slotselect";
-                                status = "ok";
-                        };
-                        system {
-                                status = "disable";
-                        };
-                };
-        };
+	android {
+		/delete-node/ vbmeta;
+		fstab {
+			vendor {
+				fsmgr_flags = "wait,slotselect";
+			};
+			/* deen boots system-as-root */
+			system {
+				status = "disabled";
+			};
+		};
+	};
 };

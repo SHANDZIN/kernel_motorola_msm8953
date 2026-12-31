@@ -10,23 +10,27 @@
  * GNU General Public License for more details.
  */
 
+#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
+
 &nq {
 	qcom,nq-clkreq = <&pm8953_gpios 2 0x00>;
 	qcom,clk-src = "BBCLK2";
 	clocks = <&clock_gcc clk_bb_clk2_pin>;
 	clock-names = "ref_clk";
+	pinctrl-0 = <&nfc_irq_default &nfc_ven_default
+			&nfc_firm_default &nfc_refclk_default>;
 };
 
 &pm8953_gpios {
 	/* GPIO 2 (NFC_CLK_REQ) */
-	gpio@c100 {
-		qcom,mode = <0>;
-		qcom,output-type = <0>;
-		qcom,pull = <0>;
-		qcom,vin-sel = <2>;
-		qcom,out-strength = <3>;
-		qcom,src-sel = <0>;
-		qcom,master-en = <1>;
-		status = "okay";
+	nfc_refclk_default: nfc-refclk-default {
+		pins = "gpio2";
+		function = "normal";
+		input-enable;
+		output-disable;
+		bias-disable;
+		drive-push-pull;
+		qcom,drive-strength = <PMIC_GPIO_STRENGTH_HIGH>;
+		power-source = <2>;
 	};
 };

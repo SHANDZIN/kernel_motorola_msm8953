@@ -16,6 +16,30 @@
 	/delete-node/ &wsa881x_analog_clk_gpio;
 	/delete-node/ &wsa881x_analog_reset_gpio;
 
+/ {
+	/* techpack/audio-legacy: the stock ADSP firmware needs these */
+	qcom,enable-legacy-adsp-hacks;
+};
+
+&soc {
+	qcom,msm-gladiator@b1c0000 {
+		interrupts = <0 22 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	/* duplicates of the smp2p nodes of msm8953.dtsi */
+	qcom,smp2p-modem@0x0b011008 {
+		status = "disabled";
+	};
+
+	qcom,smp2p-wcnss@0x0b011008 {
+		status = "disabled";
+	};
+
+	qcom,smp2p-adsp@0x0b011008 {
+		status = "disabled";
+	};
+};
+
 &pm8953_typec {
 	status = "disabled";
 };
@@ -34,6 +58,7 @@
 			linux,code = <115>;
 			gpio-key,wakeup;
 			debounce-interval = <15>;
+			linux,can-disable;
 		};
 	};
 };

@@ -39,8 +39,7 @@
 	qcom,cool-temp-c = <0>;
 	qcom,ext-temp-volt-mv = <4200>;
 #ifndef DEVICE_POTTER
-	qcom,external-typec;
-	qcom,typec-psy-name = "typec";
+	mmi,usbc-psy-name = "usbc";
 #endif
 	qcom,hotspot-thrs-c = <50>;
 	qcom,charging-timeout-mins = <0>;
@@ -70,8 +69,10 @@
 				  <500 0>,
 				  <300 0>;
 	qcom,max-usbin-current-ma = <3000>;
-	qcom,step-chg-steps = <4200 3000 2000>,
-				<4400 2000 1600>;
+	/delete-property/ qcom,step-chg-steps;
+	qcom,stepchg-voltage-mv = <4200>;
+	qcom,stepchg-current-ma = <2000>;
+	qcom,stepchg-taper-ma = <1600>;
 	mmi,fake-factory-type;
 	qcom,prop-flash-active;
 	qcom,pd-charger-force-5v;

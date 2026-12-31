@@ -12,12 +12,12 @@
 
 /* Custom */
 #if defined(SOC_SDM450)
-#include "qcom/sdm450.dtsi"
+#include "../../sdm450.dtsi"
 #else
-#include "qcom/msm8953.dtsi"
+#include "../../msm8953.dtsi"
 #endif
-#include "qcom/pmi8950.dtsi"
-#include "qcom/msm8953-pinctrl.dtsi"
+#include "../../pmi8950.dtsi"
+#include "../../msm8953-pinctrl.dtsi"
 
 /* Moto */
 #include "pmi8950.dtsi"
