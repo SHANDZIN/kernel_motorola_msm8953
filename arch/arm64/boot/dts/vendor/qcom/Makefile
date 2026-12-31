@@ -612,7 +612,7 @@ dtb-$(CONFIG_ARCH_SDM632) += sdm632-rumi.dtb \
 endif
 endif
 
-dts-dirs += motorola
+dts-dirs += motorola-common
 
 always		:= $(dtb-y)
 subdir-y	:= $(dts-dirs)

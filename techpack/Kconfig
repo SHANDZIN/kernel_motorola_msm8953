@@ -11,6 +11,14 @@ config MACH_MOTOROLA_SANDERS
 	bool "Motorola Moto G5S Plus (sanders)"
 	depends on MACH_MOTOROLA_MSM8953
 
+config MACH_MOTOROLA_POTTER
+	bool "Motorola Moto G5 Plus (potter)"
+	depends on MACH_MOTOROLA_MSM8953
+
+config MACH_MOTOROLA_ALI
+	bool "Motorola Moto G6 (ali)"
+	depends on MACH_MOTOROLA_MSM8953
+
 config MACH_MOTOROLA_DEEN
 	bool "Motorola Moto One (deen)"
 	depends on MACH_MOTOROLA_MSM8953
