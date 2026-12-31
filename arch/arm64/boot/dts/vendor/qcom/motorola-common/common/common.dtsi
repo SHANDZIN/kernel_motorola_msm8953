@@ -39,6 +39,5 @@
 
 #ifndef DEVICE_POTTER
 #include "soc.dtsi"
-#include "android.dtsi"
 #include "nfc.dtsi"
 #endif

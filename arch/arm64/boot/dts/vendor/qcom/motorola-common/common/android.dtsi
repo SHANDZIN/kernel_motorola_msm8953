@@ -1,14 +1,6 @@
 &firmware {
 	android {
-		fstab {
-			/delete-node/ vendor;
-			vendor {
-				compatible = "android,vendor";
-				dev = "/dev/block/platform/soc/7824900.sdhci/by-name/vendor";
-				type = "ext4";
-				mnt_flags = "ro,barrier=1,discard";
-				status = "ok";
-			};
-		};
+		/delete-node/ fstab;
+		/delete-node/ vbmeta;
 	};
 };
