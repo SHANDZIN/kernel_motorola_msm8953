@@ -80,3 +80,4 @@ obj-y                           += qrc/
 obj-$(CONFIG_KINECTICS_XR_NORDIC) += kxrctrl/
 obj-$(CONFIG_FUSB302)		+= fusb302/
 obj-$(CONFIG_SENSORS_STML0XX)	+= stml0xx/
+obj-$(CONFIG_CAPSENSE_CYPRESS)	+= cypress/
