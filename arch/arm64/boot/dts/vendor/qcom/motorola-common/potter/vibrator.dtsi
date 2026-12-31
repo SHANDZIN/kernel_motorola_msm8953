@@ -10,6 +10,34 @@
  * GNU General Public License for more details.
  */
 
+#define POTTER_VIB_VMAX_MV 2600
+
+#if !defined(CONFIG_INPUT_QTI_HAPTICS)
 &pmi_haptic {
-	qcom,vmax-mv = <2600>;
+	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
 };
+#else
+&pmi_haptic {
+	compatible = "qcom,haptics";
+	qcom,actuator-type = "lra";
+	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
+	qcom,play-rate-us = <5263>;
+	qcom,lra-resonance-sig-shape = "square";
+
+	wf_0 {
+		/* CLICK */
+		qcom,effect-id = <0>;
+		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
+		qcom,wf-pattern = [7e 7e 7e];
+		qcom,wf-play-rate-us = <5263>;
+	};
+	wf_1 {
+		/* DOUBLE CLICK */
+		qcom,effect-id = <1>;
+		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
+		qcom,wf-pattern = [7e 7e 02 02 02 02 02 02];
+		qcom,wf-play-rate-us = <5263>;
+		qcom,wf-repeat-count = <2>;
+	};
+};
+#endif
