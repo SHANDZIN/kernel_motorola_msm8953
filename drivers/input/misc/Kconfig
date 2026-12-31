@@ -904,6 +904,12 @@ config SENSORS_FPC_PLATFORM_1020
 	help
 	  Motorola's FPC1020 platform driver, used by ali.
 
+config INPUT_SX9310
+	tristate "Semtech SX9310 capacitive proximity sensor"
+	depends on I2C && SENSORS
+	help
+	  Say Y to support the SX9310 SAR sensor.
+
 config EPL8802
 	tristate "Eminent EPL8802 light and proximity sensor"
 	depends on I2C
