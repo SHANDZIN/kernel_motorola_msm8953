@@ -79,3 +79,4 @@ obj-$(CONFIG_FPR_FPC)		+= fpr_FingerprintCard/
 obj-y                           += qrc/
 obj-$(CONFIG_KINECTICS_XR_NORDIC) += kxrctrl/
 obj-$(CONFIG_FUSB302)		+= fusb302/
+obj-$(CONFIG_SENSORS_STML0XX)	+= stml0xx/
