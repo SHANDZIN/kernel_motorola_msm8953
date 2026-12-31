@@ -13,6 +13,7 @@
 &soc {
 	i2c_2: i2c@78b6000 { /* BLSP1 QUP2 */
 		reg = <0x78b6000 0x1000>;
+		status = "okay";
 
 		stmvl53l1@29 {
 			status = "ok";

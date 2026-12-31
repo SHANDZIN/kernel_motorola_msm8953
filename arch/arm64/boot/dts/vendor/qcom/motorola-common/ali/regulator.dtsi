@@ -17,16 +17,21 @@
 	regulator-always-on;
 };
 
+#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
+
 &pm8953_gpios {
-	gpio@c100 { /* GPIO 2 - USB_5V_EN */
-		status = "okay";
-		qcom,mode = <1>;		/* Digital Output */
-		qcom,output-type = <0>;		/* CMOS logic */
-		qcom,pull = <5>;		/* No pull */
-		qcom,invert = <0>;		/* Output low initially */
-		qcom,vin-sel = <3>;		/* VIN3 */
-		qcom,src-sel = <0>;		/* GPIO */
-		qcom,out-strength = <2>;	/* Medium */
-		qcom,master-en = <1>;		/* Enable GPIO */
+	/* no consumer: applied as a hog of the controller */
+	pinctrl-names = "default";
+	pinctrl-0 = <&usb_5v_en_default>;
+
+	/* GPIO 2 - USB_5V_EN */
+	usb_5v_en_default: usb-5v-en-default {
+		pins = "gpio2";
+		function = "normal";
+		output-low;
+		bias-disable;
+		drive-push-pull;
+		qcom,drive-strength = <PMIC_GPIO_STRENGTH_MED>;
+		power-source = <3>;	/* VIN3 */
 	};
 };

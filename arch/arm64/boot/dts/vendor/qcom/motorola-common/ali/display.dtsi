@@ -79,13 +79,16 @@
 };
 
 &pmi8950_mpps {
-	mpp@a200 { /* MPP 3 - DISP_AVDD_SHUTDOWN */
-		qcom,mode = <1>;		/* Digital output */
-		qcom,output-type = <0>;		/* CMOS logic */
-		qcom,vin-sel = <0>;
-		qcom,src-sel = <5>;		/* DTEST2 */
-		qcom,master-en = <1>;		/* Enable GPIO */
-		qcom,invert = <0>;
-		status = "okay";
+	/* no consumer: applied as a hog of the controller */
+	pinctrl-names = "default";
+	pinctrl-0 = <&disp_avdd_shutdown_default>;
+
+	/* MPP 3 - DISP_AVDD_SHUTDOWN, digital output driven by DTEST2 */
+	disp_avdd_shutdown_default: disp-avdd-shutdown-default {
+		pins = "mpp3";
+		function = "digital";
+		output-low;
+		power-source = <0>;
+		qcom,dtest = <2>;
 	};
 };
