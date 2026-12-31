@@ -87,3 +87,4 @@ obj-$(CONFIG_INPUT_YEALINK)		+= yealink.o
 obj-$(CONFIG_INPUT_IDEAPAD_SLIDEBAR)	+= ideapad_slidebar.o
 obj-$(CONFIG_INPUT_EGISTEC_FPS)		+= ets_fps.o ets_navi_input.o
 obj-$(CONFIG_SENSORS_FPC_1020)		+= fpc1020_tee.o
+obj-$(CONFIG_SENSORS_FPC_PLATFORM_1020)	+= fpc1020_mmi_platform_tee.o
