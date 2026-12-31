@@ -1,0 +1,62 @@
+/* Copyright (c) 2016, Motorola Mobility Inc. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/ {
+	aliases {
+		i2c2 = &i2c_2;
+		i2c3 = &i2c_3;
+		i2c6 = &i2c_6;
+		spi1 = &spi_1;
+		spi4 = &spi_4;
+		spi8 = &spi_8;
+	};
+};
+
+&soc {
+	/delete-node/ sound-9335;
+	/delete-node/ uart@78b0000;
+	/delete-node/ uart@7aef000;
+	/delete-node/ spi@78b7000;
+	/delete-node/ adv_vreg;
+	/delete-node/ eldo2;
+
+	/* Placeholder for SPI defined later */
+	spi_1: spi@7575000 { };
+};
+
+&spi_1 {
+	status = "ok";
+	compatible = "qcom,spi-qup-v2", "moto,mod-spi-transfer";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	reg-names = "spi_physical", "spi_bam_physical";
+	reg = <0x078b5000 0x600>,
+	<0x07884000 0x1f000>;
+	interrupt-names = "spi_irq", "spi_bam_irq";
+	interrupts = <0 95 0>, <0 238 0>;
+	spi-max-frequency = <48000000>;
+
+	qcom,infinite-mode = <0>;
+	qcom,use-bam;
+	qcom,ver-reg-exists;
+	qcom,bam-consumer-pipe-index = <4>;
+	qcom,bam-producer-pipe-index = <5>;
+	qcom,master-id = <86>;
+	qcom,rt-priority;
+	qcom,active-only;
+
+	clock-names = "iface_clk", "core_clk";
+
+	clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+		<&clock_gcc clk_gcc_blsp1_qup1_spi_apps_clk>;
+
+};

@@ -1,0 +1,186 @@
+/* Copyright (c) 2016, Motorola Mobility Inc. All rights reserved.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+&soc {
+	i2c_2: i2c@78b6000 { /* BLSP1 QUP2 */
+		compatible = "qcom,i2c-msm-v2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg-names = "qup_phys_addr";
+		reg = <0x78b6000 0x1000>;
+		interrupt-names = "qup_irq";
+		interrupts = <0 96 0>;
+		qcom,clk-freq-out = <400000>;
+		qcom,clk-freq-in  = <19200000>;
+		clock-names = "iface_clk", "core_clk";
+		clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+			<&clock_gcc clk_gcc_blsp1_qup2_i2c_apps_clk>;
+
+		qcom,noise-rjct-scl = <0>;
+		qcom,noise-rjct-sda = <0>;
+		qcom,master-id = <86>;
+		dmas = <&dma_blsp1 6 64 0x20000020 0x20>,
+			<&dma_blsp1 7 32 0x20000020 0x20>;
+		dma-names = "tx", "rx";
+
+		elan@49 {
+			compatible = "epl,epl8802";
+			reg = <0x49>;
+			id = <0>;
+			num-of-rp = <2>;
+			epl,irq-gpio = <&tlmm 36 0x00>;
+			pinctrl-names = "epl8802_default", "epl8802_suspend";
+			pinctrl-0 = <&epl8802_active>;
+			pinctrl-1 = <&epl8802_suspend>;
+		};
+
+		sx9310@28 {
+			compatible = "semtech,sx9310";
+			reg = <0x28>;
+			cap_svdd-supply = <&pm8953_l6>;
+			cap_vdd-supply = <&pm8953_l22>;
+			interrupt-parent = <&tlmm>;
+			interrupts = <46 0x2008>;
+			gpios = <&tlmm 46 0x2008>; /* IRQ */
+			pinctrl-names = "default";
+			pinctrl-0 = <&sx9310_irq_default>;
+			cap,use_channel = <0x01>;
+			cap,scan_period = <0x05>;
+			reg_array_len = <5>;
+			reg_array_val = <0x12 0x0B 0x13 0x05 0x15 0xC2
+					0x18 0x4E 0x10 0x51>;
+		};
+	};
+
+	i2c_6: i2c@7af6000 { /* BLSP2 QUP2 */
+		compatible = "qcom,i2c-msm-v2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg = <0x7af6000 0x600>;
+		reg-names = "qup_phys_addr";
+		interrupt-names = "qup_irq";
+		interrupts = <0 300 0>;
+		dmas = <&dma_blsp1 6 64 0x20000020 0x20>,
+			<&dma_blsp1 7 32 0x20000020 0x20>;
+		dma-names = "tx", "rx";
+		qcom,noise-rjct-scl = <0>;
+		qcom,noise-rjct-sda = <0>;
+		qcom,master-id = <84>;
+		qcom,clk-freq-out = <400000>;
+		qcom,clk-freq-in  = <19200000>;
+		clock-names = "iface_clk", "core_clk";
+		clocks = <&clock_gcc clk_gcc_blsp2_ahb_clk>,
+			 <&clock_gcc clk_gcc_blsp2_qup2_i2c_apps_clk>;
+		pinctrl-names = "i2c_active", "i2c_sleep";
+		pinctrl-0 = <&i2c_6_active>;
+		pinctrl-1 = <&i2c_6_sleep>;
+
+		elan2@49 {
+			compatible = "epl,epl8802";
+			reg = <0x49>;
+			id = <1>;
+			num-of-rp = <2>;
+			epl,irq-gpio = <&tlmm 31 0x00>;
+			pinctrl-names = "epl8802_default", "epl8802_suspend";
+			pinctrl-0 = <&epl8802_2_active>;
+			pinctrl-1 = <&epl8802_2_suspend>;
+
+		};
+
+	};
+
+	spi_4: spi@78b8000 { /* BLSP1 QUP4 */
+		compatible = "qcom,spi-qup-v2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg-names = "spi_physical", "spi_bam_physical";
+		reg = <0x78b8000 0x600>,
+		      <0x7884000 0x1f000>;
+		interrupt-names = "spi_irq", "spi_bam_irq";
+		/* IRQ 239 for BLSP2 */
+		interrupts = <0 98 0>, <0 238 0>;
+		spi-max-frequency = <19200000>;
+		pinctrl-names = "spi_default", "spi_sleep";
+		pinctrl-0 = <&spi4_default &spi4_cs0_active>;
+		pinctrl-1 = <&spi4_sleep &spi4_cs0_sleep>;
+		clock-names = "iface_clk", "core_clk";
+		clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+			 <&clock_gcc clk_gcc_blsp1_qup4_spi_apps_clk>;
+		qcom,infinite-mode = <0>;
+		qcom,use-bam;
+		qcom,use-pinctrl;
+		qcom,ver-reg-exists;
+		/* need to check pipe index setting*/
+		qcom,bam-consumer-pipe-index = <10>;
+		qcom,bam-producer-pipe-index = <11>;
+		/* master-id for BLSP2 is MSM_BUS_MASTER_BLSP_1 or 84 */
+		qcom,master-id = <86>;
+		status = "okay";
+		stml0xx: stml0xx@0 {
+			 compatible = "stm,stml0xx";
+			 stml0xx_fw_version = "stml05x";
+			 status = "okay";
+			 reg = <0>;
+			 spi-max-frequency = <8000000>;
+			 gpios = <&tlmm 38 0>,       /* IRQ */
+				       <&tlmm 45 0>,      /* RESET */
+				       <&tlmm 8 0>,       /* BSLEN */
+				       <&tlmm 42 0>,      /* WakeIRQ */
+				       <&tlmm 44 0>,      /* SPI Ready for Receive */
+				       <&tlmm 130 0>,       /* SPI Data Ack */
+				       <&tlmm 43 0>;    /* Wake Up Sensor Hub */
+			 lux_table = <5 50 100 1500 3000 8000>;
+			 brightness_table = <9 14 18 46 67 93 140>;
+			 bslen_pin_active_value = <1>;
+			 ct406_detect_threshold = <0x03F3>;
+			 ct406_undetect_threshold = <0x02BC>;
+			 ct406_recalibrate_threshold = <0x01C8>;
+			 ct406_pulse_count = <0x02>;
+			 ct406_prox_gain = <0x11>;
+			 ct406_als_lux1_c0_mult = <0x0002>;
+			 ct406_als_lux1_c1_mult = <0x0226>;
+			 ct406_als_lux1_div = <0x07C5>;
+			 ct406_als_lux2_c0_mult = <0x037D>;
+			 ct406_als_lux2_c1_mult = <0x037D>;
+			 ct406_als_lux2_div = <0x00860>;
+			 dsp_iface_enable = <0>;
+			 headset_detect_enable = <0>;
+			 headset_hw_version = <2>;
+			 headset_insertion_debounce = <0x01F4>;
+			 headset_removal_debounce = <0x0080>;
+			 headset_button_down_debounce = <0x0032>;
+			 headset_button_up_debounce = <0x0032>;
+			 headset_button_0-1_threshold = <0x009D>;
+			 headset_button_1-2_threshold = <0x0145>;
+			 headset_button_2-3_threshold = <0x0201>;
+			 headset_button_3-upper_threshold = <0x03B0>;
+			 headset_button_1_keycode = <0xE2>;  /* KEY_MEDIA	*/
+			 headset_button_2_keycode = <0x246>; /* KEY_VOICECOMMAND */
+			 headset_button_3_keycode = <0x73>;  /* KEY_VOLUMEUP     */
+			 headset_button_4_keycode = <0x72>;  /* KEY_VOLUMEDOWN   */
+			 cover_detect_polarity = <1>;
+			 reset_hw_type = <1>;
+			 accel_orientation_1 = <7>; /* Accel Orientation value */
+			 accel_orientation_2 = <1>; /* Not used */
+			 accel_swap = <0>;          /* Not used */
+			 sensor1-supply = <&pm8953_l6>;
+			 sensor2-supply = <&pm8953_l22>;
+
+			 pinctrl-names = "default";
+			 pinctrl-0 = <&stml0xx_inputs_default
+				 &stml0xx_wakeup_default
+				 &stml0xx_reset_default
+				 &stml0xx_flash_en_default>;
+		};
+	};
+};
