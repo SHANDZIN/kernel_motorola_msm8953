@@ -29,12 +29,14 @@ fi
 ZIP_FLAG=false
 DTBS_FLAG=false
 KSU_FLAG=false
+RECOVERY_FLAG=false
 
 for arg in "$@"; do
     case "$arg" in
         -z)    ZIP_FLAG=true ;;
         -dtbs) DTBS_FLAG=true ;;
         -ksu) KSU_FLAG=true ;;
+        -recovery) RECOVERY_FLAG=true ;;
         *)
             echo -e "${RED}Error: Unknown option: $arg${NC}"
             exit 1
@@ -45,11 +47,12 @@ done
 # Output usage help
 if [ -z "$DEVICE" ]; then
   echo -e "${RED}Error: No device specified!${NC}"
-  echo -e "Usage: ./build.sh <device_name> [-dtbs] [-ksu] [-z]"
+  echo -e "Usage: ./build.sh <device_name> [-dtbs] [-ksu] [-recovery] [-z]"
   echo -e "Example: ./build.sh device (just compiles)"
   echo -e "Example: ./build.sh device -dtbs (compiles DTBs only)"
   echo -e "Example: ./build.sh device -z (compiles and generates zip)"
   echo -e "Example: ./build.sh deen -ksu -z (builds with KSU root)"
+  echo -e "Example: ./build.sh potter -recovery (uses potter_recovery_defconfig)"
   exit 1
 fi
 
@@ -85,18 +88,25 @@ root_suffix=""
 if [ "$KSU_FLAG" = true ]; then
     root_suffix="-KSU"
 fi
-zip_name="${kernel_name}-${DEVICE}${root_suffix}-${TM}.zip"
+# -recovery builds <device>_recovery_defconfig instead of <device>_defconfig.
+config_name="$DEVICE"
+recovery_suffix=""
+if [ "$RECOVERY_FLAG" = true ]; then
+    config_name="${DEVICE}_recovery"
+    recovery_suffix="-Recovery"
+fi
+zip_name="${kernel_name}-${DEVICE}${recovery_suffix}${root_suffix}-${TM}.zip"
 KERNEL_IMAGE="${objdir}/arch/arm64/boot/Image.gz-dtb"
 
 LOG_FILE="${kernel_dir}/build_log.txt"
 
 # Defconfigs may live under configs/vendor or directly under configs.
-if [ -f "${kernel_dir}/arch/arm64/configs/vendor/${DEVICE}_defconfig" ]; then
-    export CONFIG_FILE="vendor/${DEVICE}_defconfig"
-elif [ -f "${kernel_dir}/arch/arm64/configs/${DEVICE}_defconfig" ]; then
-    export CONFIG_FILE="${DEVICE}_defconfig"
+if [ -f "${kernel_dir}/arch/arm64/configs/vendor/${config_name}_defconfig" ]; then
+    export CONFIG_FILE="vendor/${config_name}_defconfig"
+elif [ -f "${kernel_dir}/arch/arm64/configs/${config_name}_defconfig" ]; then
+    export CONFIG_FILE="${config_name}_defconfig"
 else
-    echo -e "${RED}Error: ${DEVICE}_defconfig not found!${NC}"
+    echo -e "${RED}Error: ${config_name}_defconfig not found!${NC}"
     exit 1
 fi
 
