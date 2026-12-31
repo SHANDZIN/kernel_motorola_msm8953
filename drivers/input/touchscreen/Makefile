@@ -117,4 +117,5 @@ obj-$(CONFIG_TOUCHSCREEN_FTS)	+= focaltech_touch/
 obj-$(CONFIG_TOUCHSCREEN_NT36XXX)	+= nt36xxx/
 obj-$(CONFIG_TOUCHSCREEN_SWEEP2WAKE)	+= sweep2wake.o
 obj-$(CONFIG_TOUCHSCREEN_DOUBLETAP2WAKE)	+= doubletap2wake.o
+obj-$(CONFIG_TOUCHSCREEN_FOCALTECH_MMI)	+= focaltech_mmi/
 obj-$(CONFIG_TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI)	+= synaptics_dsx_mmi/
