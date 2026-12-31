@@ -904,4 +904,10 @@ config SENSORS_FPC_PLATFORM_1020
 	help
 	  Motorola's FPC1020 platform driver, used by ali.
 
+config EPL8802
+	tristate "Eminent EPL8802 light and proximity sensor"
+	depends on I2C
+	help
+	  Say Y to support the EPL8802 sensor.
+
 endif
