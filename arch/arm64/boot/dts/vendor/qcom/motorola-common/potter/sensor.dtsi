@@ -19,7 +19,7 @@
 		reg-names = "qup_phys_addr";
 		reg = <0x78b6000 0x1000>;
 		interrupt-names = "qup_irq";
-		interrupts = <0 96 0>;
+		interrupts = <0 96 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,clk-freq-out = <400000>;
 		qcom,clk-freq-in  = <19200000>;
 		clock-names = "iface_clk", "core_clk";
@@ -69,7 +69,7 @@
 		reg = <0x7af6000 0x600>;
 		reg-names = "qup_phys_addr";
 		interrupt-names = "qup_irq";
-		interrupts = <0 300 0>;
+		interrupts = <0 300 IRQ_TYPE_LEVEL_HIGH>;
 		dmas = <&dma_blsp1 6 64 0x20000020 0x20>,
 			<&dma_blsp1 7 32 0x20000020 0x20>;
 		dma-names = "tx", "rx";
@@ -108,7 +108,7 @@
 		      <0x7884000 0x1f000>;
 		interrupt-names = "spi_irq", "spi_bam_irq";
 		/* IRQ 239 for BLSP2 */
-		interrupts = <0 98 0>, <0 238 0>;
+		interrupts = <0 98 IRQ_TYPE_LEVEL_HIGH>, <0 238 IRQ_TYPE_LEVEL_HIGH>;
 		spi-max-frequency = <19200000>;
 		pinctrl-names = "spi_default", "spi_sleep";
 		pinctrl-0 = <&spi4_default &spi4_cs0_active>;

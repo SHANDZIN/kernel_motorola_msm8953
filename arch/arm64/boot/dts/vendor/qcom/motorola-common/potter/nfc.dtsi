@@ -10,6 +10,8 @@
  * GNU General Public License for more details.
  */
 
+#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
+
 &soc {
 	/delete-node/ i2c@7af5000;
 
@@ -20,7 +22,7 @@
 		reg-names = "qup_phys_addr";
 		reg = <0x7af5000 0x600>;
 		interrupt-names = "qup_irq";
-		interrupts = <0 299 0>;
+		interrupts = <0 299 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,clk-freq-out = <400000>;
 		qcom,clk-freq-in  = <19200000>;
 		clock-names = "iface_clk", "core_clk";
@@ -36,6 +38,7 @@
 		dmas = <&dma_blsp2 4 64 0x20000020 0x20>,
 			<&dma_blsp2 5 32 0x20000020 0x20>;
 		dma-names = "tx", "rx";
+		qcom,disable-dma;
 	};
 };
 
@@ -53,7 +56,8 @@
 	    nxp,pnxxx-ven-inv-polarity = <0>;
 
 	    pinctrl-names = "default";
-	    pinctrl-0=<&nfc_irq_default &nfc_pwr_default &nfc_firm_default>;
+	    pinctrl-0 = <&nfc_irq_default &nfc_pwr_default
+			&nfc_firm_default &nfc_refclk_default>;
 
 	    qcom,clk-gpio = <&pm8953_gpios 2 0x00>;
 	    qcom,clk-src = "BBCLK2";
@@ -63,15 +67,15 @@
 };
 
 &pm8953_gpios {
-	gpio@c100 { /* GPIO 2 */
-		status = "okay";
-		qcom,mode = <0>;        /* QPNP_PIN_MODE_DIG_OUT */
-		qcom,output-type = <0>; /* CMOS logic */
-		qcom,invert = <0>;      /* Output low initially */
-		qcom,pull = <5>;        /* QPNP_PIN_NO_PULL */
-		qcom,vin-sel = <2>;     /* QPNP_PIN_VIN2 */
-		qcom,out-strength = <3>;/* High */
-		qcom,src-sel = <0>;     /* QPNP_PIN_SEL_FUNC_CONSTANT */
-		qcom,master-en = <1>;   /* Enable this pin */
+	/* GPIO 2 (NFC_CLK_REQ) */
+	nfc_refclk_default: nfc-refclk-default {
+		pins = "gpio2";
+		function = "normal";
+		input-enable;
+		output-disable;
+		bias-disable;
+		drive-push-pull;
+		qcom,drive-strength = <PMIC_GPIO_STRENGTH_HIGH>;
+		power-source = <2>;
 	};
 };
