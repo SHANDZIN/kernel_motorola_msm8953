@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# Motorola's Synaptics DSX touchscreen driver configuration
+#
+config TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI
+	tristate "Motorola Synaptics DSX I2C touchscreen"
+	depends on I2C
+	depends on !TOUCHSCREEN_SYNAPTICS_DSX
+	help
+	  Say Y here if you have a Motorola device with a Synaptics DSX
+	  touchscreen using the "synaptics,synaptics_dsx_i2c" binding.
+
+	  If unsure, say N.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called synaptics_dsx_i2c.
+
+config TOUCHSCREEN_SYNAPTICS_DSX_RMI_DEV_MMI
+	tristate "Motorola Synaptics DSX RMI device interface"
+	depends on TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI
+	help
+	  Say Y here to enable raw RMI register access from userspace.
+
+config TOUCHSCREEN_SYNAPTICS_DSX_TEST_REPORTING_MMI
+	bool "Motorola Synaptics DSX test reporting"
+	depends on TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI=y
+	help
+	  Say Y here to enable the F54 sensor test reporting interface.
+
+config TOUCHSCREEN_SYNAPTICS_DSX_FW_UPDATE_MMI
+	tristate "Motorola Synaptics DSX firmware update"
+	depends on TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI
+	help
+	  Say Y here to enable touch firmware update from userspace.
+
+config TOUCHSCREEN_SYNAPTICS_DSX_CTRL_ACCESS_BLK_MMI
+	bool "Motorola Synaptics DSX control access block"
+	depends on TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI=y
+	help
+	  Say Y here to enable the control access block used by
+	  secure touch style register access.
