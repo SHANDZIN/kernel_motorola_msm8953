@@ -148,8 +148,7 @@ int msm_sensor_power_down(struct msm_sensor_ctrl_t *s_ctrl)
 		struct kobject *kobj = &s_ctrl->msm_sd.sd.devnode->dev.kobj;
 		char *envp[2] = {"RearImagerActive=0", 0};
 
-		if (kobject_uevent_env(kobj, KOBJ_CHANGE, envp) == 0)
-			sysfs_notify(kobj, NULL, NULL);
+		kobject_uevent_env(kobj, KOBJ_CHANGE, envp);
 	}
 	return msm_camera_power_down(power_info, sensor_device_type,
 		sensor_i2c_client);
@@ -255,8 +254,7 @@ int msm_sensor_power_up(struct msm_sensor_ctrl_t *s_ctrl)
 		struct kobject *kobj = &s_ctrl->msm_sd.sd.devnode->dev.kobj;
 		char *envp[2] = {"RearImagerActive=1", 0};
 
-		if (kobject_uevent_env(kobj, KOBJ_CHANGE, envp) == 0)
-			sysfs_notify(kobj, NULL, NULL);
+		kobject_uevent_env(kobj, KOBJ_CHANGE, envp);
 	}
 	return rc;
 }
