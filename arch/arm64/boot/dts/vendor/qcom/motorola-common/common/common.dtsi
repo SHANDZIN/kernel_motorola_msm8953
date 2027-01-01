@@ -36,8 +36,8 @@
 #include "pinctrl.dtsi"
 #include "battery.dtsi"
 #include "camera.dtsi"
+#include "soc.dtsi"
 
 #ifndef DEVICE_POTTER
-#include "soc.dtsi"
 #include "nfc.dtsi"
 #endif
