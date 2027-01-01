@@ -39,11 +39,3 @@
 &i2c_1 {
 	qcom,clk-freq-out = <100000>;
 };
-
-&i2c_1_active {
-	/delete-node/ i2c_1;
-};
-
-&i2c_1_sleep {
-	/delete-node/ i2c_1;
-};
