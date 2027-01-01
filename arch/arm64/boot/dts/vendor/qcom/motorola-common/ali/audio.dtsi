@@ -66,7 +66,7 @@
 
 		cs47l35: cs47l35@0 {
 			compatible = "cirrus,cs47l35";
-			spi-max-frequency = <26000000>;
+			spi-max-frequency = <19200000>;
 			reg = <0x0>;
 			interrupt-parent = <&tlmm>;
 			interrupts = <46 IRQ_TYPE_LEVEL_LOW>;
