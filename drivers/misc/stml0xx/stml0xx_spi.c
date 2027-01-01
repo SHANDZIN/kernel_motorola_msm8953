@@ -67,21 +67,34 @@ int stml0xx_spi_transfer(unsigned char *tx_buf, unsigned char *rx_buf, int len)
 {
 	struct spi_message msg;
 	struct spi_transfer transfer;
+	unsigned char *dma_tx_buf;
+	unsigned char *dma_rx_buf;
 	int rc;
 
-	if ((!tx_buf && !rx_buf) || len == 0)
+	if ((!tx_buf && !rx_buf) || len == 0 || len > SPI_BUFF_SIZE)
 		return -EFAULT;
 
 	mutex_lock(&stml0xx_misc_data->spi_lock);
 
-	if (!rx_buf)
-		rx_buf = stml0xx_misc_data->spi_rx_buf;
+	/*
+	 * The SPI controller may use DMA, and most callers pass buffers on
+	 * the stack, which can not be mapped. Go through our own buffers.
+	 */
+	dma_tx_buf = stml0xx_misc_data->spi_tx_buf;
+	dma_rx_buf = stml0xx_misc_data->spi_rx_buf;
 
+	if (!rx_buf)
+		rx_buf = dma_rx_buf;
+
+	if (tx_buf && tx_buf != dma_tx_buf)
+		memcpy(dma_tx_buf, tx_buf, len);
+
+	memset(dma_rx_buf, 0, len);
 	memset(rx_buf, 0, len);
 	memset(&transfer, 0, sizeof(transfer));
 	spi_message_init(&msg);
-	transfer.tx_buf = tx_buf;
-	transfer.rx_buf = rx_buf;
+	transfer.tx_buf = tx_buf ? dma_tx_buf : NULL;
+	transfer.rx_buf = dma_rx_buf;
 	transfer.len = len;
 	transfer.bits_per_word = 8;
 	transfer.delay_usecs = 0;
@@ -105,6 +118,9 @@ int stml0xx_spi_transfer(unsigned char *tx_buf, unsigned char *rx_buf, int len)
 	}
 
 	rc = spi_sync(stml0xx_misc_data->spi, &msg);
+
+	if (rx_buf != dma_rx_buf)
+		memcpy(rx_buf, dma_rx_buf, len);
 
 	if (stml0xx_misc_data->mode != BOOTMODE) {
 		if (rc >= 0) {
