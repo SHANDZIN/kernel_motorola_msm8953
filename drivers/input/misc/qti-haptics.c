@@ -130,7 +130,12 @@ enum haptics_custom_effect_param {
 #define REG_HAP_ILIM_CFG		0x52
 #define HAP_ILIM_SEL_1000MA		BIT(1)
 #define HAP_ILIM_DEFAULT_SEL		HAP_ILIM_SEL_1000MA
+/* PMI8950 only has a 400 mA and an 800 mA limit, selected by bit 0 */
+#define HAP_ILIM_PMI8950_SEL_800MA	BIT(0)
+#define HAP_ILIM_PMI8950_DEFAULT_MA	800
 #define REG_HAP_SC_DEB_CFG		0x53
+#define HAP_SC_DEB_MASK			GENMASK(2, 0)
+#define HAP_SC_DEB_DEFAULT_CYCLES	8
 #define REG_HAP_RATE_CFG1		0x54
 #define REG_HAP_RATE_CFG2		0x55
 #define REG_HAP_INTERNAL_PWM		0x56
@@ -197,6 +202,9 @@ struct qti_hap_config {
 	u16			vmax_mv;
 	u16			play_rate_us;
 	bool			lra_allow_variable_play_rate;
+	bool			is_pmi8950;
+	u8			ilim_sel;
+	u8			sc_deb;
 };
 
 struct qti_hap_chip {
@@ -1070,11 +1078,24 @@ static int qti_haptics_hw_init(struct qti_hap_chip *chip)
 
 	/* Config ilim_ma */
 	addr = REG_HAP_ILIM_CFG;
-	val = HAP_ILIM_DEFAULT_SEL;
-	rc = qti_haptics_write(chip, addr, &val, 1);
+	val = config->ilim_sel;
+	if (config->is_pmi8950)
+		rc = qti_haptics_masked_write(chip, addr,
+				HAP_ILIM_PMI8950_SEL_800MA, val);
+	else
+		rc = qti_haptics_write(chip, addr, &val, 1);
 	if (rc < 0) {
 		dev_err(chip->dev, "write ilim_ma failed, rc=%d\n", rc);
 		return rc;
+	}
+
+	if (config->is_pmi8950) {
+		rc = qti_haptics_masked_write(chip, REG_HAP_SC_DEB_CFG,
+				HAP_SC_DEB_MASK, config->sc_deb);
+		if (rc < 0) {
+			dev_err(chip->dev, "write sc_deb failed, rc=%d\n", rc);
+			return rc;
+		}
 	}
 
 	/* Set HAP_EN_CTL3 */
@@ -1451,6 +1472,21 @@ static int qti_haptics_parse_dt(struct qti_hap_chip *chip)
 	if (!rc)
 		config->vmax_mv = (tmp > HAP_VMAX_MV_MAX) ?
 			HAP_VMAX_MV_MAX : tmp;
+
+	config->ilim_sel = HAP_ILIM_DEFAULT_SEL;
+	config->is_pmi8950 = of_device_is_compatible(node,
+			"qcom,pmi8950-haptics");
+	if (config->is_pmi8950) {
+		tmp = HAP_ILIM_PMI8950_DEFAULT_MA;
+		of_property_read_u32(node, "qcom,ilim-ma", &tmp);
+		config->ilim_sel = tmp >= HAP_ILIM_PMI8950_DEFAULT_MA ?
+			HAP_ILIM_PMI8950_SEL_800MA : 0;
+
+		/* 0 means no debounce, 8/16/32 cycles are encoded as 1/2/3 */
+		tmp = HAP_SC_DEB_DEFAULT_CYCLES;
+		of_property_read_u32(node, "qcom,sc-deb-cycles", &tmp);
+		config->sc_deb = tmp ? clamp(fls(tmp) - 3, 1, 3) : 0;
+	}
 
 	config->play_rate_us = HAP_PLAY_RATE_US_DEFAULT;
 	rc = of_property_read_u32(node, "qcom,play-rate-us", &tmp);
@@ -2065,6 +2101,7 @@ static void qti_haptics_shutdown(struct platform_device *pdev)
 
 static const struct of_device_id haptics_match_table[] = {
 	{ .compatible = "qcom,haptics" },
+	{ .compatible = "qcom,pmi8950-haptics" },
 	{ .compatible = "qcom,pm660-haptics" },
 	{ .compatible = "qcom,pm8150b-haptics" },
 	{},
