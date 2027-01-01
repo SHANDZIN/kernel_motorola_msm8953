@@ -134,4 +134,12 @@ config USB_DWC3_MSM
 	  Driver supports host, device and dual-role modes of operation.
 	  Say 'Y' or 'M' if you have one such device.
 
+config USB_DWC3_CHG_DET_WA
+	bool "Enable usb charger detection workaround"
+	depends on USB_DWC3_MSM
+	default n
+	help
+	  Say Y here to draw 500mA from a standard downstream port that has
+	  not enumerated the device, as when the USB gadget is not connected.
+
 endif

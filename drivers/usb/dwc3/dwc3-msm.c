@@ -349,6 +349,9 @@ struct dwc3_msm {
 	struct pm_qos_request pm_qos_req_dma;
 	struct delayed_work perf_vote_work;
 	struct delayed_work sdp_check;
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+	struct delayed_work	chg_check;
+#endif
 	bool usb_compliance_mode;
 	struct mutex suspend_resume_mutex;
 
@@ -3375,6 +3378,28 @@ static void check_for_sdp_connection(struct work_struct *w)
 	}
 }
 
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+#define DWC3_IDEV_CHG_MIN	500
+#define CHG_CHECK_DELAY_MS	5000
+
+/*
+ * The charger keeps a standard downstream port at 100mA until the host
+ * enumerates the device, which never happens while the gadget is not
+ * connected. Raise the limit in that case.
+ */
+static void dwc3_chg_check_work(struct work_struct *w)
+{
+	struct dwc3_msm *mdwc =
+		container_of(w, struct dwc3_msm, chg_check.work);
+	struct dwc3 *dwc = platform_get_drvdata(mdwc->dwc3);
+
+	/* vbus_draw only acts on a standard downstream port */
+	if (mdwc->vbus_active && dwc->gadget.speed == USB_SPEED_UNKNOWN &&
+	    mdwc->max_power < DWC3_IDEV_CHG_MIN)
+		dwc3_msm_gadget_vbus_draw(mdwc, DWC3_IDEV_CHG_MIN);
+}
+#endif
+
 #define DP_PULSE_WIDTH_MSEC 200
 
 static int dwc3_msm_vbus_notifier(struct notifier_block *nb,
@@ -3783,6 +3808,9 @@ static int dwc3_msm_probe(struct platform_device *pdev)
 	INIT_DELAYED_WORK(&mdwc->sm_work, dwc3_otg_sm_work);
 	INIT_DELAYED_WORK(&mdwc->perf_vote_work, msm_dwc3_perf_vote_work);
 	INIT_DELAYED_WORK(&mdwc->sdp_check, check_for_sdp_connection);
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+	INIT_DELAYED_WORK(&mdwc->chg_check, dwc3_chg_check_work);
+#endif
 
 	mdwc->dwc3_wq = alloc_ordered_workqueue("dwc3_wq", 0);
 	if (!mdwc->dwc3_wq) {
@@ -4758,6 +4786,10 @@ static void dwc3_otg_sm_work(struct work_struct *w)
 				queue_delayed_work(mdwc->dwc3_wq,
 						&mdwc->sdp_check,
 				msecs_to_jiffies(SDP_CONNETION_CHECK_TIME));
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+			queue_delayed_work(mdwc->dwc3_wq, &mdwc->chg_check,
+					msecs_to_jiffies(CHG_CHECK_DELAY_MS));
+#endif
 
 			/*
 			 * Increment pm usage count upon cable connect. Count
@@ -4783,6 +4815,9 @@ static void dwc3_otg_sm_work(struct work_struct *w)
 			dev_dbg(mdwc->dev, "!id || !bsv\n");
 			mdwc->drd_state = DRD_STATE_IDLE;
 			cancel_delayed_work_sync(&mdwc->sdp_check);
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+			cancel_delayed_work_sync(&mdwc->chg_check);
+#endif
 			dwc3_otg_start_peripheral(mdwc, 0);
 			/*
 			 * Decrement pm usage count upon cable disconnect
@@ -4816,6 +4851,9 @@ static void dwc3_otg_sm_work(struct work_struct *w)
 			dev_dbg(mdwc->dev, "BSUSP: !bsv\n");
 			mdwc->drd_state = DRD_STATE_IDLE;
 			cancel_delayed_work_sync(&mdwc->sdp_check);
+#ifdef CONFIG_USB_DWC3_CHG_DET_WA
+			cancel_delayed_work_sync(&mdwc->chg_check);
+#endif
 			dwc3_otg_start_peripheral(mdwc, 0);
 		} else if (!test_bit(B_SUSPEND, &mdwc->inputs)) {
 			dev_dbg(mdwc->dev, "BSUSP !susp\n");
