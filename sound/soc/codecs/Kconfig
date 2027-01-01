@@ -641,6 +641,10 @@ config SND_SOC_MADERA
 	default y if SND_SOC_CS47L35=y
 	default m if SND_SOC_CS47L35=m
 
+config SND_SOC_MADERA_SLIMBUS
+	bool
+	default y if SND_SOC_MADERA && SLIMBUS
+
 config SND_SOC_MAX98088
        tristate
 

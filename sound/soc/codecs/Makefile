@@ -87,6 +87,7 @@ snd-soc-l3-objs := l3.o
 snd-soc-lm4857-objs := lm4857.o
 snd-soc-lm49453-objs := lm49453.o
 snd-soc-madera-objs := madera.o
+snd-soc-madera-$(CONFIG_SND_SOC_MADERA_SLIMBUS) += madera-slimbus.o
 snd-soc-max9759-objs := max9759.o
 snd-soc-max9768-objs := max9768.o
 snd-soc-max98088-objs := max98088.o
