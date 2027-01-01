@@ -11,6 +11,19 @@
  * GNU General Public License for more details.
  */
 &cci {
+	/*
+	 * All cameras sit on CCI master 0. GPIO 31, part of master 1, is the
+	 * interrupt of the rear proximity sensor.
+	 */
+	pinctrl-0 = <&cci0_active>;
+	pinctrl-1 = <&cci0_suspend>;
+	gpios = <&tlmm 29 0>,
+		<&tlmm 30 0>;
+	qcom,gpio-tbl-num = <0 1>;
+	qcom,gpio-tbl-flags = <1 1>;
+	qcom,gpio-tbl-label = "CCI_I2C_DATA0",
+			"CCI_I2C_CLK0";
+
 	/* IMX362 EEPROM */
 	eeprom1: qcom,eeprom@1 {
 		cell-index = <1>;
