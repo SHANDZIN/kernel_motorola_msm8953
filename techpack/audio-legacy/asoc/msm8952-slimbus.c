@@ -26,6 +26,11 @@
 #include <asoc/wcd-mbhc-v2.h>
 #include "codecs/wsa881x.h"
 #include "msm8952-slimbus.h"
+#if IS_ENABLED(CONFIG_SND_SOC_MADERA)
+#include <linux/mfd/madera/core.h>
+#include "../../../sound/soc/codecs/madera.h"
+#include <linux/mfd/madera/registers.h>
+#endif
 
 #define DRV_NAME "msm8952-slimbus-wcd"
 
@@ -61,6 +66,15 @@
 #define WSA8810_NAME_2 "wsa881x.20170212"
 
 #define TDM_SLOT_OFFSET_MAX    8
+
+#if IS_ENABLED(CONFIG_SND_SOC_MADERA)
+#define FLL_RATE_MADERA		294912000
+#define MADERA_SYSCLK_RATE	(FLL_RATE_MADERA / 3)
+#define MADERA_DSPCLK_RATE	(FLL_RATE_MADERA / 2)
+
+#define CS47L35_SLIM_RX_MAX	6
+#define CS47L35_SLIM_TX_MAX	6
+#endif
 
 enum btsco_rates {
 	RATE_8KHZ_ID,
@@ -2227,6 +2241,89 @@ end:
 	return ret;
 }
 
+#if IS_ENABLED(CONFIG_SND_SOC_MADERA)
+static unsigned int msm_slim_rx_ch[CS47L35_SLIM_RX_MAX] = {144, 145, 146, 147,
+						148, 149};
+static unsigned int msm_slim_tx_ch[CS47L35_SLIM_TX_MAX] = {128, 129, 130, 131,
+						132, 133};
+
+/*
+ * Unlike WCD93xx, the Madera codecs do not provide a default SLIMbus channel
+ * map: the machine driver assigns the channels to both ends of the link.
+ */
+int msm_madera_snd_hw_params(struct snd_pcm_substream *substream,
+			     struct snd_pcm_hw_params *params)
+{
+	struct snd_soc_pcm_runtime *rtd = substream->private_data;
+	struct snd_soc_dai *codec_dai = rtd->codec_dai;
+	struct snd_soc_dai *cpu_dai = rtd->cpu_dai;
+	struct snd_soc_dai_link *dai_link = rtd->dai_link;
+	u32 user_set_tx_ch;
+	u32 rx_ch_count;
+	int ret;
+
+	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
+		if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_4_RX)
+			rx_ch_count = msm_slim_4_rx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_5_RX)
+			rx_ch_count = msm_slim_5_rx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_6_RX)
+			rx_ch_count = msm_slim_6_rx_ch;
+		else
+			rx_ch_count = msm_slim_0_rx_ch;
+
+		/* The mixer controls allow more channels than the codec has */
+		rx_ch_count = min_t(u32, rx_ch_count, CS47L35_SLIM_RX_MAX);
+
+		pr_debug("%s: dai_id=%d rx_ch=%u\n", __func__,
+			 dai_link->id, rx_ch_count);
+		ret = snd_soc_dai_set_channel_map(codec_dai, 0, 0,
+						  rx_ch_count, msm_slim_rx_ch);
+		if (ret < 0) {
+			pr_err("%s: failed to set codec chan map, err:%d\n",
+				__func__, ret);
+			return ret;
+		}
+		ret = snd_soc_dai_set_channel_map(cpu_dai, 0, 0,
+						  rx_ch_count, msm_slim_rx_ch);
+	} else {
+		if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_0_TX)
+			user_set_tx_ch = msm_slim_0_tx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_1_TX)
+			user_set_tx_ch = msm_slim_1_tx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_2_TX)
+			user_set_tx_ch = msm_slim_2_tx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_3_TX)
+			/* EC reference: same configuration as the Rx path */
+			user_set_tx_ch = msm_slim_0_rx_ch;
+		else if (dai_link->id == MSM_BACKEND_DAI_SLIMBUS_4_TX)
+			user_set_tx_ch = msm_vi_feed_tx_ch;
+		else
+			user_set_tx_ch = 1;
+
+		user_set_tx_ch = min_t(u32, user_set_tx_ch,
+				       CS47L35_SLIM_TX_MAX);
+
+		pr_debug("%s: dai_id=%d tx_ch=%u\n", __func__,
+			 dai_link->id, user_set_tx_ch);
+		ret = snd_soc_dai_set_channel_map(codec_dai, user_set_tx_ch,
+						  msm_slim_tx_ch, 0, 0);
+		if (ret < 0) {
+			pr_err("%s: failed to set codec chan map, err:%d\n",
+				__func__, ret);
+			return ret;
+		}
+		ret = snd_soc_dai_set_channel_map(cpu_dai, user_set_tx_ch,
+						  msm_slim_tx_ch, 0, 0);
+	}
+	if (ret < 0)
+		pr_err("%s: failed to set cpu chan map, err:%d\n",
+			__func__, ret);
+
+	return ret;
+}
+#endif /* CONFIG_SND_SOC_MADERA */
+
 int msm8952_slimbus_2_hw_params(struct snd_pcm_substream *substream,
 					  struct snd_pcm_hw_params *params)
 {
@@ -3211,6 +3308,194 @@ static struct snd_soc_dapm_route wcd9335_audio_paths[] = {
 	{"MIC BIAS3", NULL, "MCLK"},
 	{"MIC BIAS4", NULL, "MCLK"},
 };
+
+#if IS_ENABLED(CONFIG_SND_SOC_MADERA)
+static int msm_madera_mclk_event(struct snd_soc_dapm_widget *w,
+		struct snd_kcontrol *kcontrol, int event)
+{
+	struct snd_soc_component *component =
+			snd_soc_dapm_to_component(w->dapm);
+	int ret = 0;
+
+	pr_debug("%s: event = %d\n", __func__, event);
+
+	switch (event) {
+	case SND_SOC_DAPM_PRE_PMU:
+		ret = snd_soc_component_set_pll(component, MADERA_FLL1_REFCLK,
+				MADERA_FLL_SRC_SLIMCLK,
+				SCLK_RATE_1P536, MADERA_SYSCLK_RATE);
+		break;
+	case SND_SOC_DAPM_POST_PMD:
+		ret = snd_soc_component_set_pll(component, MADERA_FLL1_REFCLK,
+				MADERA_FLL_SRC_MCLK2,
+				32768, MADERA_SYSCLK_RATE);
+		break;
+	}
+	if (ret != 0)
+		dev_err(component->dev, "Failed to set FLL1REFCLK %d\n", ret);
+
+	return ret;
+}
+
+static const struct snd_soc_dapm_widget msm_madera_dapm_widgets[] = {
+	SND_SOC_DAPM_SUPPLY_S("MCLK", -1,  SND_SOC_NOPM, 0, 0,
+		msm_madera_mclk_event,
+		SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMD),
+};
+
+static const struct snd_soc_dapm_route cs47l35_audio_paths[] = {
+	{"SLIMBUS_0_RX", NULL, "MCLK"},
+	{"SLIMBUS_5_RX", NULL, "MCLK"},
+	{"SLIMBUS_0_TX", NULL, "MCLK"},
+	{"SLIMBUS_5_TX", NULL, "MCLK"},
+};
+
+/* Only valid with the CS35L35 link in the card */
+static const struct snd_soc_dapm_route cs47l35_cs35l35_audio_paths[] = {
+	{"AIF1 Playback", NULL, "AMP Capture"},
+	{"AMP Playback", NULL, "OPCLK"},
+	{"AMP Capture", NULL, "OPCLK"},
+};
+
+int msm_madera_init(struct snd_soc_pcm_runtime *rtd)
+{
+	int ret, err;
+	struct snd_soc_component *component = rtd->codec_dai->component;
+	struct snd_soc_dapm_context *dapm =
+			snd_soc_component_get_dapm(component);
+
+	ret = snd_soc_component_set_pll(component, MADERA_FLL1_REFCLK,
+			MADERA_FLL_SRC_MCLK2,
+			32768, MADERA_SYSCLK_RATE);
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to set FLL1REFCLK %d\n", ret);
+		return ret;
+	}
+
+	ret = snd_soc_component_set_sysclk(component, MADERA_CLK_SYSCLK_1,
+			MADERA_CLK_SRC_FLL1, MADERA_SYSCLK_RATE,
+			SND_SOC_CLOCK_IN);
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to set SYSCLK %d\n", ret);
+		return ret;
+	}
+
+	ret = snd_soc_component_set_sysclk(component, MADERA_CLK_DSPCLK,
+			MADERA_CLK_SRC_FLL1, MADERA_DSPCLK_RATE,
+			SND_SOC_CLOCK_IN);
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to set DSPCLK %d\n", ret);
+		return ret;
+	}
+
+	ret = snd_soc_component_set_sysclk(component, MADERA_CLK_OPCLK,
+			0, MCLK_RATE_12P288,
+			SND_SOC_CLOCK_OUT);
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to set OPCLK %d\n", ret);
+		return ret;
+	}
+
+	err = snd_soc_add_component_controls(component, msm_snd_controls,
+					 ARRAY_SIZE(msm_snd_controls));
+	if (err < 0) {
+		pr_err("%s: add_component_controls failed, err%d\n",
+			__func__, err);
+		return err;
+	}
+
+	ret = snd_soc_dapm_new_controls(dapm, msm_madera_dapm_widgets,
+			ARRAY_SIZE(msm_madera_dapm_widgets));
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to add dapm widgets %d\n", ret);
+		return ret;
+	}
+
+	ret = snd_soc_dapm_add_routes(dapm, cs47l35_audio_paths,
+			ARRAY_SIZE(cs47l35_audio_paths));
+	if (ret != 0) {
+		dev_err(component->dev, "Failed to add audio routes %d\n", ret);
+		return ret;
+	}
+
+	if (of_property_read_bool(rtd->card->dev->of_node,
+				  "qcom,cs47l35-cs35l35-intf")) {
+		ret = snd_soc_dapm_add_routes(dapm,
+				cs47l35_cs35l35_audio_paths,
+				ARRAY_SIZE(cs47l35_cs35l35_audio_paths));
+		if (ret != 0) {
+			dev_err(component->dev,
+				"Failed to add amp routes %d\n", ret);
+			return ret;
+		}
+	}
+
+	/* The card may be registered again after a failure: only once */
+	if (!adsp_state_notifier)
+		adsp_state_notifier = subsys_notif_register_notifier("adsp",
+						&adsp_state_notifier_block);
+	if (!adsp_state_notifier) {
+		pr_err("%s: Failed to register adsp state notifier\n",
+		       __func__);
+		return -EFAULT;
+	}
+
+	/* Ensures that GPIO3 is set to an output clock. */
+	snd_soc_component_write(component, 0x1704, 0);
+	snd_soc_component_write(component, 0x1705, 0);
+	snd_soc_component_write(component, 0x1704, 0x40);
+
+	/* Set Slimbus FLL input clock to 1.536MHz */
+	snd_soc_component_write(component, MADERA_SLIMBUS_FRAMER_REF_GEAR, 0x6);
+
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS1");
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS2");
+	snd_soc_dapm_ignore_suspend(dapm, "MICSUPP");
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS1A");
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS1B");
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS2A");
+	snd_soc_dapm_ignore_suspend(dapm, "MICBIAS2B");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1ALN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1ALP");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1ARN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1ARP");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1BLN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1BLP");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1BRN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN1BRP");
+	snd_soc_dapm_ignore_suspend(dapm, "IN2LN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN2LP");
+	snd_soc_dapm_ignore_suspend(dapm, "IN2RN");
+	snd_soc_dapm_ignore_suspend(dapm, "IN2RP");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF1TX1");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF1TX2");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF1RX1");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF1RX2");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF2TX1");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF2TX2");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF2RX1");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF2RX2");
+	snd_soc_dapm_ignore_suspend(dapm, "EPOUTP");
+	snd_soc_dapm_ignore_suspend(dapm, "EPOUTN");
+	snd_soc_dapm_ignore_suspend(dapm, "HPOUTL");
+	snd_soc_dapm_ignore_suspend(dapm, "HPOUTR");
+	snd_soc_dapm_ignore_suspend(dapm, "SPKOUTN");
+	snd_soc_dapm_ignore_suspend(dapm, "SPKOUTP");
+	snd_soc_dapm_ignore_suspend(dapm, "SPKDAT1L");
+	snd_soc_dapm_ignore_suspend(dapm, "SPKDAT1R");
+	snd_soc_dapm_ignore_suspend(dapm, "DSP Trigger Out");
+
+	snd_soc_dapm_ignore_suspend(dapm, "Slim1 Playback");
+	snd_soc_dapm_ignore_suspend(dapm, "Slim1 Capture");
+	snd_soc_dapm_ignore_suspend(dapm, "Slim2 Playback");
+	snd_soc_dapm_ignore_suspend(dapm, "Slim2 Capture");
+	snd_soc_dapm_ignore_suspend(dapm, "AIF1 Capture");
+
+	snd_soc_dapm_force_enable_pin(dapm, "SYSCLK");
+	snd_soc_dapm_sync(dapm);
+	return 0;
+}
+#endif /* CONFIG_SND_SOC_MADERA */
 
 int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 {

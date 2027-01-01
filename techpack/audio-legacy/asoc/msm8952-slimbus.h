@@ -81,6 +81,14 @@ int msm_proxy_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 int msm_tdm_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 			       struct snd_pcm_hw_params *params);
 int msm_audrx_init(struct snd_soc_pcm_runtime *rtd);
+#if IS_ENABLED(CONFIG_SND_SOC_MADERA)
+#define MCLK_RATE_12P288	12288000
+#define SCLK_RATE_1P536		1536000
+
+int msm_madera_init(struct snd_soc_pcm_runtime *rtd);
+int msm_madera_snd_hw_params(struct snd_pcm_substream *substream,
+			     struct snd_pcm_hw_params *params);
+#endif
 int msm_mi2s_snd_hw_params(struct snd_pcm_substream *substream,
 			     struct snd_pcm_hw_params *params);
 int msm_snd_cpe_hw_params(struct snd_pcm_substream *substream,
