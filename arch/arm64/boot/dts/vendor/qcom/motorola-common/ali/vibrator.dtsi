@@ -26,6 +26,7 @@
 #else
 &pmi_haptic {
 	compatible = "qcom,pmi8950-haptics";
+	vdd-supply = <&pon_perph_reg>;
 	qcom,actuator-type = "lra";
 	qcom,vmax-mv = <2500>;
 	qcom,play-rate-us = <4255>;
