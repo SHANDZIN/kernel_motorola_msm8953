@@ -16,22 +16,3 @@
 	qcom,init-voltage = <2850000>;
 	regulator-always-on;
 };
-
-#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
-
-&pm8953_gpios {
-	/* no consumer: applied as a hog of the controller */
-	pinctrl-names = "default";
-	pinctrl-0 = <&usb_5v_en_default>;
-
-	/* GPIO 2 - USB_5V_EN */
-	usb_5v_en_default: usb-5v-en-default {
-		pins = "gpio2";
-		function = "normal";
-		output-low;
-		bias-disable;
-		drive-push-pull;
-		qcom,drive-strength = <PMIC_GPIO_STRENGTH_MED>;
-		power-source = <3>;	/* VIN3 */
-	};
-};

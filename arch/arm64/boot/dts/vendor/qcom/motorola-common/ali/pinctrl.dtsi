@@ -321,3 +321,22 @@
 		};
 	};
 };
+
+&pm8953_gpios {
+	/*
+	 * Applied as a hog of the controller: if the codec claimed the pin,
+	 * its pinctrl child would claim it a second time and fail.
+	 */
+	pinctrl-names = "default";
+	pinctrl-0 = <&madera_mclk_default>;
+
+	madera_mclk {
+		/* CS47L35 32kHz MCLK2 */
+		madera_mclk_default: madera_mclk_default {
+			pins = "gpio2";
+			function = "dtest3";
+			output-low;
+			bias-disable;
+		};
+	};
+};
