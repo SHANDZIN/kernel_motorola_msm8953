@@ -20,6 +20,7 @@
 #include <sound/info.h>
 #include <soc/qcom/socinfo.h>
 #include <linux/input.h>
+#include <linux/of_platform.h>
 #include "msm-pcm-routing-v2.h"
 #include <asoc/msm-cdc-pinctrl.h>
 #include "codecs/wcd9335.h"
@@ -3838,6 +3839,35 @@ err:
 	return ret;
 }
 
+/*
+ * ASoC binds a card even if a platform of a DAI link is not registered yet,
+ * and the mixer controls of that platform are then never added. The voice and
+ * VoIP ones probe only once the ADSP is up, so wait for all of them.
+ */
+static int msm8952_check_platforms(struct snd_soc_card *card)
+{
+	struct platform_device *pdev;
+	bool bound;
+	int i;
+
+	for (i = 0; i < card->num_links; i++) {
+		if (!card->dai_link[i].platform_of_node)
+			continue;
+
+		/* The codec is not a platform device, ASoC waits for its DAI */
+		pdev = of_find_device_by_node(card->dai_link[i].platform_of_node);
+		if (!pdev)
+			continue;
+
+		bound = device_is_bound(&pdev->dev);
+		put_device(&pdev->dev);
+		if (!bound)
+			return -EPROBE_DEFER;
+	}
+
+	return 0;
+}
+
 static int msm8952_asoc_machine_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card;
@@ -3988,6 +4018,10 @@ static int msm8952_asoc_machine_probe(struct platform_device *pdev)
 		ret = -EPROBE_DEFER;
 		goto err;
 	}
+
+	ret = msm8952_check_platforms(card);
+	if (ret)
+		goto err;
 
 	ret = msm8952_init_wsa_dev(pdev, card);
 	if (ret)
