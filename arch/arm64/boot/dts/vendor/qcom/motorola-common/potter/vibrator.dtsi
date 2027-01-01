@@ -18,7 +18,7 @@
 };
 #else
 &pmi_haptic {
-	compatible = "qcom,haptics";
+	compatible = "qcom,pmi8950-haptics";
 	qcom,actuator-type = "erm";
 	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
 	qcom,play-rate-us = <5263>;
