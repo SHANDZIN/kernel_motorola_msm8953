@@ -50,3 +50,8 @@
 		qcom,never-unload-fw;
 	};
 };
+
+/* owned by TrustZone (fingerprint SPI, 96-99, among them): any access aborts */
+&tlmm {
+	gpio-reserved-ranges = <96 4>, <111 1>, <126 1>;
+};
