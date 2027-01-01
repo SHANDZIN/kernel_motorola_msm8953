@@ -19,10 +19,9 @@
 #else
 &pmi_haptic {
 	compatible = "qcom,haptics";
-	qcom,actuator-type = "lra";
+	qcom,actuator-type = "erm";
 	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
 	qcom,play-rate-us = <5263>;
-	qcom,lra-resonance-sig-shape = "square";
 
 	wf_0 {
 		/* CLICK */
@@ -30,6 +29,7 @@
 		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
 		qcom,wf-pattern = [7e 7e 7e];
 		qcom,wf-play-rate-us = <5263>;
+		qcom,wf-brake-pattern = [03 03 00 00];
 	};
 	wf_1 {
 		/* DOUBLE CLICK */
@@ -37,6 +37,7 @@
 		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
 		qcom,wf-pattern = [7e 7e 02 02 02 02 02 02];
 		qcom,wf-play-rate-us = <5263>;
+		qcom,wf-brake-pattern = [03 03 00 00];
 		qcom,wf-repeat-count = <2>;
 	};
 };
