@@ -141,7 +141,8 @@
 	};
 
 	sound {
-		status = "ok";
+		/* The legacy slim machine driver panics on the Marley card */
+		status = "disabled";
 		compatible = "qcom,msm8952-audio-slim-codec";
 		qcom,model = "msm8952-marley-card";
 
