@@ -26,6 +26,9 @@
 	qcom,stepchg-current-ma = <2000>;
 	qcom,stepchg-taper-ma = <1800>;
 	qcom,stepchg-iterm-ma = <146>;
+	qcom,temp-cool-current-ma = <600>;
+	qcom,temp-slightly-cool-current-ma = <1500>;
+	qcom,temp-warm-current-ma = <1500>;
 	qcom,usbid-gpio-enabled;
 	qcom,enable-hvdcp-9v;
 	qcom,enable-factory-wa;
