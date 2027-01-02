@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Compile script for DeenRev kernel
+# Compile script for SkylineRev kernel
 
 # Colors
 NC='\033[0m'
@@ -79,9 +79,9 @@ objdir="${kernel_dir}/out"
 anykernel=$HOME/anykernel
 # Set TOOLCHAIN_DIR to reuse an existing Clang 18 installation.
 toolchain_dir="${TOOLCHAIN_DIR:-${kernel_dir}/clang}"
-kernel_name="DeenRev"
+kernel_name="SkylineRev"
 KSU_REV="${KSU_REF:-HEAD}"
-ksu_dir="${KSU_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/DeenRev/KSU}"
+ksu_dir="${KSU_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/SkylineRev/KSU}"
 
 
 root_suffix=""
