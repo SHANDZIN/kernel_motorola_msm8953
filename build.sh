@@ -96,7 +96,28 @@ if [ "$RECOVERY_FLAG" = true ]; then
     recovery_suffix="-Recovery"
 fi
 zip_name="${kernel_name}-${DEVICE}${recovery_suffix}${root_suffix}-${TM}.zip"
-KERNEL_IMAGE="${objdir}/arch/arm64/boot/Image.gz-dtb"
+anykernel_repo="https://github.com/SHANDZIN/AnyKernel3.git"
+
+# deen and ali boot a kernel with the DTBs appended. The other devices boot a
+# plain Image.gz and take the DTBs from a dt.img, as their device trees do.
+case "$DEVICE" in
+    deen|ali)
+        SEPARATED_DT=false
+        KERNEL_TARGETS=(Image.gz-dtb)
+        ;;
+    *)
+        SEPARATED_DT=true
+        KERNEL_TARGETS=(Image.gz dtbs)
+        ;;
+esac
+KERNEL_IMAGE="${objdir}/arch/arm64/boot/${KERNEL_TARGETS[0]}"
+DT_IMAGE="${objdir}/arch/arm64/boot/dt.img"
+
+# Same dtbTool arguments as the device trees pass.
+case "$DEVICE" in
+    potter) DTBTOOL_ARGS=(--force-v3 --motorola 1) ;;
+    *)      DTBTOOL_ARGS=(--motorola 0) ;;
+esac
 
 LOG_FILE="${kernel_dir}/build_log.txt"
 
@@ -255,18 +276,32 @@ compile_headers() {
     echo -e "${LGR}Compiled and cleaned headers in: $HDR_PATH${NC}"
 }
 
+build_dt_image() {
+    echo -e "${LGR}########### Generating dt.img ############${NC}"
+    local dtbtool="${objdir}/dtbtool"
+    clang -O2 -w -o "$dtbtool" "${kernel_dir}/scripts/dtbtool/dtbtool.c" || exit "$?"
+    rm -f "$DT_IMAGE"
+    # 2048 is BOARD_KERNEL_PAGESIZE; dtbTool reads the DTBs with the built dtc.
+    "$dtbtool" "${DTBTOOL_ARGS[@]}" -o "$DT_IMAGE" -s 2048 \
+        -p "${objdir}/scripts/dtc/" "${objdir}/arch/arm64/boot/dts/" || exit "$?"
+    if [ ! -s "$DT_IMAGE" ]; then
+        echo -e "${RED}Error: dt.img was not generated: $DT_IMAGE${NC}"
+        exit 1
+    fi
+}
+
 compile() {
     echo -e "${LGR}########### Compiling kernel ############${NC}"
     local TEMP_LOG=$(mktemp)
     set -o pipefail
-    make -j"$(nproc --all)" "${MAKE_ARGS[@]}" Image.gz-dtb 2>&1 | tee "$TEMP_LOG"
+    make -j"$(nproc --all)" "${MAKE_ARGS[@]}" "${KERNEL_TARGETS[@]}" 2>&1 | tee "$TEMP_LOG"
 
     local exit_status=$?
     set +o pipefail
 
     # A successful make must also produce the requested flashable image.
     if [ "$exit_status" -eq 0 ] && [ ! -s "$KERNEL_IMAGE" ]; then
-        echo "Error: Image.gz-dtb was not generated: $KERNEL_IMAGE" | tee -a "$TEMP_LOG"
+        echo "Error: ${KERNEL_TARGETS[0]} was not generated: $KERNEL_IMAGE" | tee -a "$TEMP_LOG"
         exit_status=1
     fi
 
@@ -309,8 +344,12 @@ completion() {
     if [[ -s "$KERNEL_IMAGE" ]]; then
         echo -e "${LGR}######### Packaging AnyKernel3 #########${NC}"
         rm -rf "$anykernel"
-        git clone --depth=1 --single-branch https://github.com/SHANDZIN/AnyKernel3.git -b "$DEVICE" "$anykernel" || return "$?"
+        git clone --depth=1 --single-branch "$anykernel_repo" -b "$DEVICE" "$anykernel" || return "$?"
         cp -f "$KERNEL_IMAGE" "$anykernel/" || return "$?"
+        # AnyKernel3 replaces the dt of the boot image when it finds dt.img.
+        if [ "$SEPARATED_DT" = true ]; then
+            cp -f "$DT_IMAGE" "$anykernel/" || return "$?"
+        fi
         cd "$anykernel" || exit 1
         zip -r9 AnyKernel.zip * -x .git README.md \*placeholder || return "$?"
         cp AnyKernel.zip "$kernel_dir/$zip_name" || return "$?"
@@ -348,6 +387,14 @@ completion() {
 
 # Execution
 check_deps
+
+# Fail before compiling, not after, when there is no packaging branch.
+if [ "$ZIP_FLAG" = true ] &&
+   ! git ls-remote --exit-code --heads "$anykernel_repo" "refs/heads/$DEVICE" >/dev/null; then
+    echo -e "${RED}Error: Cannot find the '$DEVICE' branch in $anykernel_repo.${NC}"
+    exit 1
+fi
+
 setup_toolchain
 setup_ksu
 
@@ -389,7 +436,7 @@ SECONDS=0
 
 # DTBs only: preserve output files and reuse the existing configuration.
 if [ "$DTBS_FLAG" = true ]; then
-    if [ -f "${objdir}/.config" ]; then
+    if grep -qx "CONFIG_MACH_MOTOROLA_${DEVICE^^}=y" "${objdir}/.config" 2>/dev/null; then
         echo -e "${YLW}Reusing the existing configuration in: ${objdir}${NC}"
         # Preserve the previous root choice unless explicitly enabling it.
         if [ "$KSU_FLAG" = true ]; then
@@ -403,7 +450,16 @@ if [ "$DTBS_FLAG" = true ]; then
     else
         make_defconfig
     fi
+    # DTBs left by another device would end up in this dt.img.
+    if [ -d "${objdir}/arch/arm64/boot/dts" ]; then
+        find "${objdir}/arch/arm64/boot/dts" -name "*.dtb" -delete
+    fi
     compile_dtbs
+    if [ "$SEPARATED_DT" = true ]; then
+        build_dt_image
+    else
+        echo -e "${YLW}Note: $DEVICE boots Image.gz-dtb, which this mode does not rebuild.${NC}"
+    fi
     DIFF=$SECONDS
     BUILD_TIME="$((DIFF / 60)) minute(s) and $((DIFF % 60)) second(s)"
     echo -e "\n${LGR}-------------------------------------------------------"
@@ -417,12 +473,15 @@ fi
 clean_all
 make_defconfig
 compile
+if [ "$SEPARATED_DT" = true ]; then
+    build_dt_image
+fi
 
 # Time build
 DIFF=$SECONDS
 BUILD_TIME="$((DIFF / 60)) minute(s) and $((DIFF % 60)) second(s)"
 
-# compile() has verified that Image.gz-dtb exists and is not empty.
+# compile() has verified that the kernel image exists and is not empty.
 if [ "$ZIP_FLAG" = true ]; then
     completion || exit "$?"
 else
@@ -433,6 +492,9 @@ else
 fi
 
 echo -e "The generated image is located at: $KERNEL_IMAGE"
+if [ "$SEPARATED_DT" = true ]; then
+    echo -e "The generated dt.img is located at: $DT_IMAGE"
+fi
 echo -e "\n${LGR}-------------------------------------------------------"
 echo -e "Completed successfully in: $BUILD_TIME"
 echo -e "-------------------------------------------------------${NC}"
