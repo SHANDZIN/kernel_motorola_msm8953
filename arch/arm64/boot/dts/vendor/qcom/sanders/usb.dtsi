@@ -1,5 +1,0 @@
-&usb3 {
-	vbus_dwc3-supply = <&smbcharger_charger_otg>;
-	dpdm-supply = <&qusb_phy>;
-	extcon = <&qpnp_smbcharger>;
-};
