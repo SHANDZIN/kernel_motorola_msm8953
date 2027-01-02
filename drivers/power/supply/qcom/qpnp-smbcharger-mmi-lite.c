@@ -3787,6 +3787,7 @@ static void check_battery_type(struct smbchg_chip *chip)
 }
 
 static void smbchg_update_usbc_current(struct smbchg_chip *chip);
+static void smbchg_update_usbc_role(struct smbchg_chip *chip);
 
 static void smbchg_external_power_changed(struct power_supply *psy)
 {
@@ -3810,6 +3811,7 @@ static void smbchg_external_power_changed(struct power_supply *psy)
 									rc);
 	}
 
+	smbchg_update_usbc_role(chip);
 	smbchg_update_usbc_current(chip);
 
 	/* adjust vfloat */
@@ -4970,7 +4972,8 @@ static int otg_oc_reset(struct smbchg_chip *chip)
 	 * occurred notifying USB power supply to disable OTG. We
 	 * should not enable OTG in such cases.
 	 */
-	if (!is_otg_present(chip)) {
+	/* Type-C ports report the host role instead of grounding the ID pin */
+	if (!is_otg_present(chip) && !chip->typec_dfp) {
 		pr_smb(PR_STATUS,
 			"OTG is not present, not enabling OTG_EN_BIT\n");
 		goto out;
@@ -5980,6 +5983,31 @@ static void update_typec_otg_status(struct smbchg_chip *chip, int mode,
 	}
 }
 
+/*
+ * Type-C ports have no ID pin for usbid_change_handler(), so take the host
+ * role from the USB-C controller. The USB driver turns VBUS on when it starts
+ * the host.
+ */
+static void smbchg_update_usbc_role(struct smbchg_chip *chip)
+{
+	union power_supply_propval val = {0, };
+	struct power_supply *psy;
+
+	if (!chip->usbc_psy_name)
+		return;
+
+	psy = power_supply_get_by_name(chip->usbc_psy_name);
+	if (!psy)
+		return;
+
+	mutex_lock(&chip->usb_status_lock);
+	if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_TYPE, &val) &&
+	    (val.intval == POWER_SUPPLY_TYPE_DFP) != chip->typec_dfp)
+		update_typec_otg_status(chip, val.intval, false);
+	mutex_unlock(&chip->usb_status_lock);
+	power_supply_put(psy);
+}
+
 static int smbchg_set_sdp_current(struct smbchg_chip *chip, int current_ma)
 {
 	if (chip->usb_supply_type == POWER_SUPPLY_TYPE_USB) {
@@ -6986,6 +7014,10 @@ static irqreturn_t usbid_change_handler(int irq, void *_chip)
 		pr_smb(PR_INTERRUPT, "gpio usbid triggered\n");
 		return IRQ_HANDLED;
 	}
+
+	/* The USB-C controller reports the host role instead */
+	if (chip->usbc_psy_name)
+		return IRQ_HANDLED;
 
 	if (chip->usbid_disabled) {
 		extcon_set_state_sync(chip->extcon, EXTCON_USB_HOST, false);
@@ -9475,6 +9507,9 @@ static int smbchg_probe(struct platform_device *pdev)
 			PTR_ERR(chip->batt_psy));
 		goto out;
 	}
+
+	/* The USB-C port may have settled before the battery supply existed */
+	smbchg_update_usbc_role(chip);
 
 	if (chip->dc_psy_type != -EINVAL) {
 		chip->dc_psy_d.name = "dc";
