@@ -68,18 +68,16 @@ static void radio_hci_smd_recv_event(unsigned long temp)
 
 static int radio_hci_smd_send_frame(struct sk_buff *skb)
 {
-	int len = 0;
+	int ret;
+
 	FMDBG("hci_send_frame: is called\n");
 	FM_INFO("skb %pK\n", skb);
 
-	len = rpmsg_send(hs.fm_channel, skb->data, skb->len);
-	if (len < skb->len) {
-		FMDERR("Failed to write Data %d\n", len);
-		kfree_skb(skb);
-		return -ENODEV;
-	}
+	ret = rpmsg_send(hs.fm_channel, skb->data, skb->len);
+	if (ret)
+		FMDERR("Failed to write Data %d\n", ret);
 	kfree_skb(skb);
-	return 0;
+	return ret;
 }
 
 
